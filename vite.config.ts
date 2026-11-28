@@ -4,11 +4,26 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({mode}) => {
+  const base = mode === 'production' ? '/HibaStudioCore/' : '/';
   return {
+    base,
     plugins: [
       react(),
       tailwindcss(),
+      // Product photos live in public/assets and are referenced as "/assets/...".
+      // Prefix them with the production base so they load on GitHub Pages.
+      {
+        name: 'prefix-public-asset-urls',
+        apply: 'build',
+        transform(code, id) {
+          if (base === '/' || !id.includes('/src/') || !code.includes('/assets/')) {
+            return null;
+          }
+          const next = code.replace(/(['"])\/assets\//g, `$1${base}assets/`);
+          return next === code ? null : {code: next, map: null};
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
@@ -24,6 +39,10 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+          const indexHtml = path.resolve(distDir, 'index.html');
+          if (fs.existsSync(indexHtml)) {
+            fs.copyFileSync(indexHtml, path.resolve(distDir, '404.html'));
           }
         },
       },
