@@ -4,20 +4,25 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(({mode}) => {
-  const base = mode === 'production' ? '/HibaStudioCore/' : '/';
+export default defineConfig(() => {
+  const base = process.env.VITE_BASE_PATH || '/';
   return {
     base,
     plugins: [
       react(),
       tailwindcss(),
       // Product photos live in public/assets and are referenced as "/assets/...".
-      // Prefix them with the production base so they load on GitHub Pages.
+      // Prefix them with the deployment base so they load on GitHub Pages subpaths.
       {
         name: 'prefix-public-asset-urls',
         apply: 'build',
         transform(code, id) {
-          if (base === '/' || !id.includes('/src/') || !code.includes('/assets/')) {
+          const normId = id.replace(/\\/g, '/');
+          if (
+            base === '/' ||
+            !normId.includes('/src/') ||
+            !code.includes('/assets/')
+          ) {
             return null;
           }
           const next = code.replace(/(['"])\/assets\//g, `$1${base}assets/`);
