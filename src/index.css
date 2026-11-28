@@ -1,0 +1,605 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --paper: #f4f1ea;
+  --surface: rgba(251, 250, 246, 0.88);
+  --surface-solid: #fbfaf6;
+  --ink: #141414;
+  --mute: #6d6961;
+  --line: rgba(20, 20, 20, 0.11);
+  --shadow-tint: rgba(58, 44, 28, 0.34);
+  --highlight: #ffe066;
+  --accent-ink: #141414;
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-sans: 'DM Sans', system-ui, sans-serif;
+}
+
+html.dark {
+  --paper: #121110;
+  --surface: rgba(27, 25, 23, 0.88);
+  --surface-solid: #1c1a18;
+  --ink: #f4f1ea;
+  --mute: #a39e95;
+  --line: rgba(244, 241, 234, 0.13);
+  --shadow-tint: rgba(0, 0, 0, 0.58);
+  --highlight: #d9b83c;
+  --accent-ink: #141414;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.35s var(--out), color 0.35s var(--out);
+}
+
+/* Warm SVG paper grain texture */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.42  0 0 0 0 0.34  0 0 0 0 0.24  0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+}
+
+html.dark body::before {
+  opacity: 0.22;
+  mix-blend-mode: soft-light;
+}
+
+/* 3D Stage */
+#stage {
+  position: fixed;
+  inset: 0;
+  perspective: 1900px;
+  perspective-origin: 50% 50%;
+  touch-action: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Pure CSS 3D Hardcover Book / Planner */
+.book {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: var(--w);
+  height: var(--h);
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.book.dragging {
+  cursor: grabbing;
+}
+
+.book-shadow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: var(--w);
+  height: var(--h);
+  border-radius: 6px;
+  background: var(--shadow-tint);
+  filter: blur(16px);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.b3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.b3d-face {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  backface-visibility: hidden;
+  transform-style: preserve-3d;
+}
+
+/* Front Cover Assembly */
+.b3d-front-wrap {
+  width: var(--w);
+  height: var(--h);
+  margin-left: calc(var(--w) / -2);
+  margin-top: calc(var(--h) / -2);
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--d) / 2)) rotateY(calc(var(--open, 0) * -158deg));
+}
+
+.b3d-front {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px 6px 6px 2px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  box-shadow: inset 0 0 0 1px rgba(20, 20, 20, 0.12);
+}
+
+.b3d-cv {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Hinge crease 1.6% wide at 3.2% from left */
+.b3d-hinge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3.2%;
+  width: 1.6%;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.24) 0%,
+    rgba(255, 255, 255, 0.18) 50%,
+    rgba(0, 0, 0, 0.08) 100%
+  );
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Moving specular sheen */
+.b3d-sheen {
+  position: absolute;
+  inset: -20% -60%;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0) 36%,
+    rgba(255, 255, 255, 0.38) 50%,
+    rgba(255, 255, 255, 0) 64%
+  );
+  mix-blend-mode: soft-light;
+  transform: translateX(calc(var(--gx, 0) * 1%));
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Endpaper reverse side of front cover */
+.b3d-inside {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px 2px 2px 6px;
+  backface-visibility: hidden;
+  transform: rotateY(180deg);
+  box-shadow: inset -10px 0 18px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(var(--w) * 0.1);
+}
+
+/* First Paper Page (exposed when cover opens) */
+.b3d-page1 {
+  width: calc(var(--w) - 3px);
+  height: calc(var(--h) - 4px);
+  margin-left: calc((var(--w) - 3px) / -2);
+  margin-top: calc((var(--h) - 4px) / -2);
+  transform: translateZ(calc(var(--d) / 2 - 1.5px));
+  background: #fbf8f1;
+  color: #141414;
+  border-radius: 1px 4px 4px 1px;
+  box-shadow:
+    inset 14px 0 22px -12px rgba(20, 20, 20, 0.22),
+    inset 0 0 0 1px rgba(20, 20, 20, 0.08);
+  padding: calc(var(--w) * 0.1) calc(var(--w) * 0.09);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+/* Back cover */
+.b3d-back {
+  width: var(--w);
+  height: var(--h);
+  margin-left: calc(var(--w) / -2);
+  margin-top: calc(var(--h) / -2);
+  transform: rotateY(180deg) translateZ(calc(var(--d) / 2));
+  border-radius: 6px 2px 2px 6px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+
+/* Spine */
+.b3d-spine {
+  width: var(--d);
+  height: var(--h);
+  margin-left: calc(var(--d) / -2);
+  margin-top: calc(var(--h) / -2);
+  transform: rotateY(-90deg) translateZ(calc(var(--w) / 2));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.b3d-spine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.04) 45%,
+    rgba(0, 0, 0, 0.2) 100%
+  );
+  pointer-events: none;
+}
+
+/* Fore-edge, top, and bottom cream page stripes */
+.b3d-fore {
+  width: var(--d);
+  height: calc(var(--h) - 4px);
+  margin-left: calc(var(--d) / -2);
+  margin-top: calc((var(--h) - 4px) / -2);
+  transform: rotateY(90deg) translateZ(calc(var(--w) / 2 - 2px));
+  background: repeating-linear-gradient(
+    90deg,
+    #f5f0e5 0px,
+    #f5f0e5 1px,
+    #e2dacb 1px,
+    #e2dacb 2px
+  );
+  box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.12);
+}
+
+.b3d-top {
+  width: calc(var(--w) - 3px);
+  height: var(--d);
+  margin-left: calc((var(--w) - 3px) / -2);
+  margin-top: calc(var(--d) / -2);
+  transform: rotateX(90deg) translateZ(calc(var(--h) / 2 - 2px));
+  background: repeating-linear-gradient(
+    0deg,
+    #f5f0e5 0px,
+    #f5f0e5 1px,
+    #e2dacb 1px,
+    #e2dacb 2px
+  );
+}
+
+.b3d-bottom {
+  width: calc(var(--w) - 3px);
+  height: var(--d);
+  margin-left: calc((var(--w) / 2 - 1.5px) * -1);
+  margin-top: calc(var(--d) / -2);
+  transform: rotateX(-90deg) translateZ(calc(var(--h) / 2 - 2px));
+  background: repeating-linear-gradient(
+    0deg,
+    #ece6d8 0px,
+    #ece6d8 1px,
+    #d8cfbe 1px,
+    #d8cfbe 2px
+  );
+}
+
+/* Flat Rectangular 3D Sticker Sheet Geometry */
+.book--sticker-sheet,
+.book-shadow--sticker-sheet {
+  --sw: calc(var(--w) * 1.24);
+  --sh: calc(var(--w) * 0.86);
+  --sd: max(3px, calc(var(--d) * 0.24));
+}
+
+.book-shadow--sticker-sheet {
+  background: transparent;
+  filter: none;
+  border-radius: 0;
+}
+
+.book-shadow--sticker-sheet::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--sw);
+  height: var(--sh);
+  margin-left: calc(var(--sw) / -2);
+  margin-top: calc(var(--sh) / -2);
+  border-radius: 10px;
+  background: var(--shadow-tint);
+  filter: blur(15px);
+}
+
+.s3d-face {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  backface-visibility: hidden;
+  transform-style: preserve-3d;
+}
+
+/* Top Vinyl Sticker Sheet (peels/flips open left-to-right on --open) */
+.s3d-front-wrap {
+  width: var(--sw);
+  height: var(--sh);
+  margin-left: calc(var(--sw) / -2);
+  margin-top: calc(var(--sh) / -2);
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--sd) / 2)) rotateY(calc(var(--open, 0) * -158deg));
+}
+
+.s3d-front {
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  box-shadow: inset 0 0 0 1px rgba(20, 20, 20, 0.14);
+}
+
+.s3d-cv {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Tactile glossy peel-corner accent at top-right */
+.s3d-peel-corner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: calc(14px + var(--open, 0) * 10px);
+  height: calc(14px + var(--open, 0) * 10px);
+  background: linear-gradient(
+    225deg,
+    rgba(255, 255, 255, 0.92) 45%,
+    rgba(20, 20, 20, 0.12) 50%,
+    rgba(255, 255, 255, 0) 56%
+  );
+  border-bottom-left-radius: 5px;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.85;
+}
+
+/* Vinyl specular sheen */
+.s3d-sheen {
+  position: absolute;
+  inset: -25% -60%;
+  background: linear-gradient(
+    118deg,
+    rgba(255, 255, 255, 0) 35%,
+    rgba(255, 255, 255, 0.48) 50%,
+    rgba(255, 255, 255, 0) 65%
+  );
+  mix-blend-mode: soft-light;
+  transform: translateX(calc(var(--gx, 0) * 1.15%));
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Reverse backing side of Sheet 1 when peeled open */
+.s3d-inside {
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  backface-visibility: hidden;
+  transform: rotateY(180deg);
+  box-shadow: inset -8px 0 16px rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(var(--sw) * 0.065);
+}
+
+/* Second sticker sheet exposed underneath when peeled open */
+.s3d-sheet2 {
+  width: calc(var(--sw) - 2px);
+  height: calc(var(--sh) - 2px);
+  margin-left: calc((var(--sw) - 2px) / -2);
+  margin-top: calc((var(--sh) - 2px) / -2);
+  transform: translateZ(calc(var(--sd) / 2 - 0.6px));
+  background: #ffffff;
+  color: #141414;
+  border-radius: 8px;
+  box-shadow:
+    inset 10px 0 18px -10px rgba(20, 20, 20, 0.16),
+    inset 0 0 0 1px rgba(20, 20, 20, 0.1);
+  padding: calc(var(--sw) * 0.04);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+/* Flat cardstock backing */
+.s3d-back {
+  width: var(--sw);
+  height: var(--sh);
+  margin-left: calc(var(--sw) / -2);
+  margin-top: calc(var(--sh) / -2);
+  transform: rotateY(180deg) translateZ(calc(var(--sd) / 2));
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.16);
+}
+
+/* Thin flat rectangular cardstock edges */
+.s3d-left {
+  width: var(--sd);
+  height: calc(var(--sh) - 10px);
+  margin-left: calc(var(--sd) / -2);
+  margin-top: calc((var(--sh) - 10px) / -2);
+  transform: rotateY(-90deg) translateZ(calc(var(--sw) / 2));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.s3d-right {
+  width: var(--sd);
+  height: calc(var(--sh) - 10px);
+  margin-left: calc(var(--sd) / -2);
+  margin-top: calc((var(--sh) - 10px) / -2);
+  transform: rotateY(90deg) translateZ(calc(var(--sw) / 2));
+  background: #efede6;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.s3d-top {
+  width: calc(var(--sw) - 10px);
+  height: var(--sd);
+  margin-left: calc((var(--sw) - 10px) / -2);
+  margin-top: calc(var(--sd) / -2);
+  transform: rotateX(90deg) translateZ(calc(var(--sh) / 2));
+  background: #f5f3ec;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+
+.s3d-bottom {
+  width: calc(var(--sw) - 10px);
+  height: var(--sd);
+  margin-left: calc((var(--sw) - 10px) / -2);
+  margin-top: calc(var(--sd) / -2);
+  transform: rotateX(-90deg) translateZ(calc(var(--sh) / 2));
+  background: #e5e1d6;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+/* Mini inline 3D book inside headline */
+.mini-book-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin: 0 0.16em;
+  perspective: 500px;
+  cursor: pointer;
+  transform: rotate(-9deg) translateY(-0.04em);
+  transition: transform 0.3s var(--spring);
+}
+
+.mini-book-wrap:hover {
+  transform: rotate(-4deg) translateY(-0.06em) scale(1.12);
+}
+
+.mini-book-card {
+  width: 0.62em;
+  height: 0.84em;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.65s var(--spring);
+}
+
+.mini-book-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px 4px 4px 2px;
+  backface-visibility: hidden;
+  overflow: hidden;
+  box-shadow:
+    -2px 3px 8px rgba(20, 20, 20, 0.22),
+    inset 0 0 0 1px rgba(20, 20, 20, 0.15);
+}
+
+.mini-book-face.back {
+  transform: rotateY(180deg);
+}
+
+/* Line mask reveal */
+.line-mask {
+  overflow: hidden;
+  display: block;
+}
+
+.line-inner {
+  display: block;
+  animation: riseIn 0.85s var(--out) both;
+}
+
+.line-inner.delay-1 {
+  animation-delay: 0.12s;
+}
+
+@keyframes riseIn {
+  from {
+    transform: translateY(105%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0%);
+    opacity: 1;
+  }
+}
+
+/* Focus side panel staggered reveal */
+.focus-stagger > * {
+  animation: fadeSlideUp 0.55s var(--out) both;
+}
+.focus-stagger > *:nth-child(1) { animation-delay: 0.08s; }
+.focus-stagger > *:nth-child(2) { animation-delay: 0.13s; }
+.focus-stagger > *:nth-child(3) { animation-delay: 0.18s; }
+.focus-stagger > *:nth-child(4) { animation-delay: 0.23s; }
+.focus-stagger > *:nth-child(5) { animation-delay: 0.28s; }
+.focus-stagger > *:nth-child(6) { animation-delay: 0.33s; }
+.focus-stagger > *:nth-child(7) { animation-delay: 0.38s; }
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Fly-to-shelf clone */
+.fly-clone {
+  position: fixed;
+  z-index: 120;
+  pointer-events: none;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.25);
+}
+
+/* Shelf bump */
+@keyframes shelfBump {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.13); }
+  100% { transform: scale(1); }
+}
+
+.shelf-bump {
+  animation: shelfBump 0.42s var(--spring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line-inner,
+  .focus-stagger > * {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .mini-book-card {
+    transition: none;
+  }
+}

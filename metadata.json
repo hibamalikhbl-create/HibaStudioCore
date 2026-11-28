@@ -1,0 +1,6 @@
+{
+  "name": "Hiba Malik — Digital Planners & Illustrated Stationery",
+  "description": "Interactive 3D showcase for @hibamalik3 on Gumroad. Hyperlinked digital planners, illustrated notebooks, and aesthetic sticker packs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
