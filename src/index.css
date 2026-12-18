@@ -571,6 +571,22 @@ html.dark body::before {
   }
 }
 
+/* Seasonal promo entrance */
+.holiday-promo-card {
+  animation: holidayPromoIn 0.5s var(--out) both;
+}
+
+@keyframes holidayPromoIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* Fly-to-shelf clone */
 .fly-clone {
   position: fixed;
@@ -594,7 +610,8 @@ html.dark body::before {
 
 @media (prefers-reduced-motion: reduce) {
   .line-inner,
-  .focus-stagger > * {
+  .focus-stagger > *,
+  .holiday-promo-card {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

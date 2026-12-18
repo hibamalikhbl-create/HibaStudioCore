@@ -17,6 +17,7 @@ import {MiniBook} from './components/MiniBook';
 import {TopBar} from './components/TopBar';
 import {FocusPanel} from './components/FocusPanel';
 import {CatalogOrderDrawer} from './components/CatalogOrderDrawer';
+import {HolidayPromoModal} from './components/HolidayPromoModal';
 
 type LayoutMode = 'orbit' | 'grid';
 
@@ -1321,6 +1322,8 @@ export default function App() {
         onClose={() => setOrderDrawerOpen(false)}
         onInspectBook={openBook}
       />
+
+      <HolidayPromoModal />
     </div>
   );
 }
